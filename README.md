@@ -2,7 +2,6 @@
 
 An OpenCode plugin that inspects every bash command the agent is about to run, blocks dangerous ones before execution, explains the reason back to the agent, and streams an auditable trail to a public live dashboard. Rules live in one shared JSON file used by the plugin, the server, and the tests, so the playground verdict and the real guard can never drift.
 
-> 📸 **Screenshot placeholder:** add `docs/dashboard.png` here after deploying — live feed, stats cards, and playground side by side.
 
 ## Architecture
 
