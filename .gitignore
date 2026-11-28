@@ -1,6 +1,7 @@
 node_modules/
 data/
 command_guard.jsonl
+server/public/index.old.html
 .env
 *.log
 .DS_Store

@@ -60,6 +60,12 @@ function appendToDisk(event) {
   try { fs.appendFileSync(EVENTS_FILE, JSON.stringify(event) + '\n', 'utf8'); } catch { /* disk failure should not break ingestion */ }
 }
 
+// Compatibility aliases for UIs that expect `time` / `timestamp` instead of `ts`.
+function withAliases(event) {
+  const when = event.ts || event.serverTs || new Date().toISOString();
+  return { ...event, ts: when, time: when, timestamp: when };
+}
+
 function ingest(body) {
   const event = validateIngest(body);
   if (!event) return null;
@@ -88,7 +94,10 @@ function validateIngest(body) {
 }
 
 function broadcastEvent(event) {
-  const payload = `event: event\ndata: ${JSON.stringify(event)}\n\n`;
+  // Default SSE `message` event first (what most clients listen for), then a
+  // named `event` for older consumers. Both carry the same JSON payload.
+  const data = JSON.stringify(withAliases(event));
+  const payload = `data: ${data}\n\nevent: event\ndata: ${data}\n\n`;
   for (const res of sseClients) {
     try { res.write(payload); } catch { sseClients.delete(res); }
   }
@@ -112,13 +121,19 @@ function getStats() {
     perMinute[idx] += 1;
     if (event.action === 'blocked') perMinuteBlocked[idx] += 1;
   }
+  const blockRate = counts.total ? Number(((counts.blocked / counts.total) * 100).toFixed(1)) : 0;
+  const byRuleArray = [...byRule.entries()].map(([rule, count]) => ({ rule, count })).sort((a, b) => b.count - a.count);
   return {
     total: counts.total,
     blocked: counts.blocked,
     warned: counts.warned,
     allowed: counts.allowed,
-    blockRate: counts.total ? Number(((counts.blocked / counts.total) * 100).toFixed(1)) : 0,
-    byRule: [...byRule.entries()].map(([rule, count]) => ({ rule, count })).sort((a, b) => b.count - a.count),
+    blockRate,
+    rate: blockRate,
+    block_rate: blockRate,
+    byRule: byRuleArray,
+    byRuleObject: Object.fromEntries(byRule.entries()),
+    sessions: sessions.size,
     perMinute,
     perMinuteBlocked,
     topBlockedCommands: [...topBlocked.entries()].map(([command, count]) => ({ command, count })).sort((a, b) => b.count - a.count).slice(0, 5),
@@ -168,7 +183,7 @@ app.use((_req, res, next) => {
   res.setHeader('Referrer-Policy', 'no-referrer');
   res.setHeader('X-Frame-Options', 'DENY');
   res.setHeader('Content-Security-Policy',
-    "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
+    "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
   next();
 });
 app.use(express.json({ limit: '2kb' }));
@@ -185,7 +200,7 @@ app.post('/api/ingest', (req, res) => {
 app.get('/api/events', (req, res) => {
   const requested = Number(req.query.limit);
   const limit = Number.isFinite(requested) ? Math.min(1000, Math.max(1, Math.floor(requested))) : 50;
-  return res.json(events.slice(-limit).reverse());
+  return res.json(events.slice(-limit).reverse().map(withAliases));
 });
 
 app.get('/api/stats', (_req, res) => res.json(getStats()));
