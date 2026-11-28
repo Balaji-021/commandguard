@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: commandguard
+    runtime: node
+    plan: free
+    region: oregon
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+      - key: INGEST_KEY
+        generateValue: true
+      - key: ALLOW_SEED
+        value: "true"

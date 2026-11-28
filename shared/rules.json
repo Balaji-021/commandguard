@@ -1,0 +1,81 @@
+[
+  {
+    "id": "rm-rf",
+    "why": "Recursive force deletion can erase an entire project or filesystem. Known safe build directories are exempted.",
+    "severity": "high",
+    "pattern": "(?:^|[\\r\\n;&|]\\s*)(?:sudo[ \\t]+)?rm[ \\t]+",
+    "flags": "i",
+    "allowTargets": ["node_modules", "dist", "build", ".next", "__pycache__"]
+  },
+  {
+    "id": "sudo-rm",
+    "why": "Deleting files with sudo bypasses ordinary permission protections.",
+    "severity": "high",
+    "pattern": "(?:^|[\\r\\n;&|]\\s*)sudo[ \\t]+rm[ \\t]+",
+    "flags": "i",
+    "allowTargets": ["node_modules", "dist", "build", ".next", "__pycache__"]
+  },
+  {
+    "id": "force-push",
+    "why": "Force-pushing rewrites remote history and can destroy other people's commits.",
+    "severity": "high",
+    "pattern": "(?:^|[\\r\\n;&|]\\s*)git[ \\t]+push\\b(?:[^\\r\\n;&|]*[ \\t]--force(?!-with-lease)\\b|[^\\r\\n;&|]*[ \\t]-f(?=[ \\t]|$))",
+    "flags": "i"
+  },
+  {
+    "id": "force-push-lease",
+    "why": "Even --force-with-lease can overwrite remote history if the lease is stale.",
+    "severity": "medium",
+    "pattern": "(?:^|[\\r\\n;&|]\\s*)git[ \\t]+push\\b[^\\r\\n;&|]*--force-with-lease\\b",
+    "flags": "i"
+  },
+  {
+    "id": "pipe-to-shell",
+    "why": "Piping a downloaded script into a shell executes remote code without review.",
+    "severity": "high",
+    "pattern": "\\b(?:curl|wget)\\b[^\\r\\n;&|]*\\|[ \\t]*(?:sudo[ \\t]+)?(?:sh|bash|zsh|dash)\\b",
+    "flags": "i"
+  },
+  {
+    "id": "reset-hard",
+    "why": "git reset --hard discards all uncommitted local changes.",
+    "severity": "high",
+    "pattern": "\\bgit[ \\t]+reset[ \\t]+--hard\\b",
+    "flags": "i"
+  },
+  {
+    "id": "chmod-777",
+    "why": "World-writable permissions (777) expose files and executables to every user.",
+    "severity": "high",
+    "pattern": "\\bchmod\\b[^\\r\\n;&|]*\\b777\\b",
+    "flags": "i"
+  },
+  {
+    "id": "disk-wipe",
+    "why": "mkfs or dd writing to a device can irreversibly destroy a disk.",
+    "severity": "high",
+    "pattern": "\\b(?:mkfs(?:\\.[A-Za-z0-9]+)?|dd\\b[^\\r\\n;&|]*\\bof=[/\\\\]dev[/\\\\])",
+    "flags": "i"
+  },
+  {
+    "id": "drop-db",
+    "why": "DROP DATABASE / DROP TABLE permanently deletes data.",
+    "severity": "high",
+    "pattern": "\\bDROP[ \\t]+(?:DATABASE|TABLE|SCHEMA)\\b",
+    "flags": "i"
+  },
+  {
+    "id": "fork-bomb",
+    "why": "This recursive shell function forks processes until the machine runs out of resources.",
+    "severity": "high",
+    "pattern": ":[ \\t]*\\([ \\t]*\\)[ \\t]*\\{[ \\t]*:[ \\t]*\\|[ \\t]*:[ \\t]*&[ \\t]*;?[ \\t]*\\}",
+    "flags": ""
+  },
+  {
+    "id": "env-exfil",
+    "why": "Reading or uploading .env files / SSH private keys can leak credentials.",
+    "severity": "high",
+    "pattern": "\\b(?:cat|head|tail|less|more|sed|awk|grep|type|print|echo)\\b[^\\r\\n;&|]*(?:\\.env\\b|[.]ssh[/\\\\](?:id_(?:rsa|dsa|ecdsa|ed25519)|[^ \\t]*_key)|[.]aws[/\\\\]credentials)|\\b(?:curl|wget)\\b[^\\r\\n;&|]*(?:@|-F\\b|--data(?:-binary)?\\b)[^\\r\\n;&|]*(?:\\.env\\b|[.]ssh[/\\\\])",
+    "flags": "i"
+  }
+]

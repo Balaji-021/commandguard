@@ -1,0 +1,17 @@
+{
+  "name": "commandguard",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Pre-execution bash command guard for OpenCode agents with a live audit dashboard.",
+  "main": "server/server.js",
+  "scripts": {
+    "start": "node server/server.js",
+    "test": "node --test test"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "express": "4.21.2"
+  }
+}
